@@ -7,13 +7,36 @@ function required(name: string): string {
   return value;
 }
 
-export const shopify = shopifyApi({
-  apiKey: required("SHOPIFY_API_KEY"),
-  apiSecretKey: required("SHOPIFY_API_SECRET"),
-  scopes: required("SCOPES").split(","),
-  hostName: new URL(required("APP_URL")).host,
-  apiVersion: ApiVersion.October26,
-  isEmbeddedApp: true,
+// APP_URL wins; on Vercel fall back to the project's production domain, which
+// Vercel sets for every deployment (never a preview URL).
+function appUrl(): string {
+  if (process.env.APP_URL) return process.env.APP_URL;
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (vercelHost) return `https://${vercelHost}`;
+  throw new Error("Missing environment variable APP_URL");
+}
+
+function createShopify() {
+  return shopifyApi({
+    apiKey: required("SHOPIFY_API_KEY"),
+    apiSecretKey: required("SHOPIFY_API_SECRET"),
+    scopes: required("SCOPES").split(","),
+    hostName: new URL(appUrl()).host,
+    apiVersion: ApiVersion.October26,
+    isEmbeddedApp: true,
+  });
+}
+
+type Shopify = ReturnType<typeof createShopify>;
+let instance: Shopify | undefined;
+
+// Created on first use, not at import: `next build` evaluates route modules
+// and must not need the app's secrets.
+export const shopify = new Proxy({} as Shopify, {
+  get(_target, prop) {
+    instance ??= createShopify();
+    return Reflect.get(instance, prop, instance);
+  },
 });
 
 /** Builds a library Session from our stored offline token row. */

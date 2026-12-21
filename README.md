@@ -11,7 +11,7 @@ npm run db:migrate          # creates the tables (dev); use `npm run db:deploy` 
 npm run dev
 ```
 
-The same environment variables must be set in Vercel. `DATABASE_URL` should be Neon's **pooled** connection string.
+The same environment variables must be set in Vercel. There `APP_URL` is optional: it falls back to `https://$VERCEL_PROJECT_PRODUCTION_URL`; set it only to use a custom domain. `DATABASE_URL` should be Neon's **pooled** connection string.
 
 ## Shopify app dashboard configuration
 
