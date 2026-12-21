@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One row per installed shop: holds the offline Admin API token from token exchange.
+model Session {
+  id          String   @id @default(cuid())
+  shop        String   @unique
+  accessToken String
+  scope       String
+  installedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// Per-shop app settings edited on the dashboard settings page.
+model ShopSettings {
+  shop      String   @id
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model WishlistItem {
+  id         String   @id @default(cuid())
+  shop       String
+  customerId String
+  productId  String
+  variantId  String?
+  /// Optional snapshot for future price-drop alerts.
+  priceAtAdd Decimal? @db.Decimal(12, 2)
+  createdAt  DateTime @default(now())
+
+  @@unique([shop, customerId, productId])
+  @@index([shop, createdAt])
+  @@index([shop, productId])
+}
